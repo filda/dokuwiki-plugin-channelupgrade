@@ -42,6 +42,7 @@ class cli_plugin_channelupgrade extends DokuWiki_CLI_Plugin
             'c',
             'name'
         );
+        $options->registerOption('release', 'The release (tag) to install, default: the newest one', 'r', 'tag');
     }
 
     /** @inheritDoc */
@@ -57,8 +58,12 @@ class cli_plugin_channelupgrade extends DokuWiki_CLI_Plugin
         }
 
         $this->helper->selectChannel((string)$options->getOpt('channel', '')) || $this->fatal('Upgrade aborted');
-        if (!$this->helper->checkVersions() && !$options->getOpt('ignoreversions')) {
+        $checked = $this->helper->checkVersions((string)$options->getOpt('release', ''));
+        if (!$checked && !$options->getOpt('ignoreversions')) {
             $this->fatal('Upgrade aborted');
+        }
+        if ($this->helper->downgrade && !$options->getOpt('ignoreversions')) {
+            $this->fatal('This is a downgrade, confirm it with --ignoreversions');
         }
         $this->helper->downloadTarball() || $this->fatal('Upgrade aborted');
         $this->helper->extractTarball() || $this->fatal('Upgrade aborted');

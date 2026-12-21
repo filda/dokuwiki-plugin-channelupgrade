@@ -14,7 +14,7 @@ Channels are set in the configuration manager, one per line as
 "name type owner/repository": type github offers the releases of a
 GitHub repository, github-pre also its pre-releases. A release must
 carry a dokuwiki-*.tgz archive. On the command line, choose one with
---channel <name>.
+--channel <name> and an older release with --release <tag>.
 
 Source and issues: https://github.com/filda/dokuwiki-plugin-channelupgrade
 

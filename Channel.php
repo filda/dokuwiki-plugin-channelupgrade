@@ -13,6 +13,7 @@ use dokuwiki\plugin\channelupgrade\HTTP\DokuHTTPClient;
 class Channel
 {
     public const TYPES = ['github', 'github-pre'];
+    public const CACHE_TIME = 600;
 
     /** @var string */
     public $name;
@@ -63,19 +64,30 @@ class Channel
     }
 
     /**
-     * The newest release of this channel that has a tgz archive
+     * The releases of this channel that have a tgz archive, newest first
+     *
+     * The API answer is cached for CACHE_TIME seconds, because anonymous requests to the GitHub
+     * API are limited to 60 an hour.
      *
      * @param DokuHTTPClient $http
-     * @return array|null tag, name and tgz (download URL), null when none was found
+     * @param string $cachedir where to keep the API answer
+     * @return array[]|null each with tag, name, tgz (download URL) and published; null on failure
      */
-    public function latestRelease(DokuHTTPClient $http)
+    public function releases(DokuHTTPClient $http, $cachedir)
     {
-        $json = $this->apiGet($http, "https://api.github.com/repos/{$this->repo}/releases?per_page=30");
-        if (!$json) {
-            return null;
+        $cache = rtrim($cachedir, '/') . '/channelupgrade-' . md5($this->repo) . '.json';
+        if (is_file($cache) && filemtime($cache) > time() - self::CACHE_TIME) {
+            $json = file_get_contents($cache);
+        } else {
+            $json = $this->apiGet($http, "https://api.github.com/repos/{$this->repo}/releases?per_page=100");
+            if (!$json) {
+                return null;
+            }
+            io_mkdir_p(dirname($cache));
+            file_put_contents($cache, $json);
         }
-        $releases = json_decode($json, true);
-        return is_array($releases) ? $this->pickRelease($releases) : null;
+        $releases = json_decode((string)$json, true);
+        return is_array($releases) ? $this->filterReleases($releases) : null;
     }
 
     /**
@@ -105,13 +117,14 @@ class Channel
     }
 
     /**
-     * Pick the newest suitable release from a GitHub releases API answer
+     * Keep the suitable releases of a GitHub releases API answer
      *
      * @param array $releases as returned by the API, newest first
-     * @return array|null tag, name and tgz (download URL)
+     * @return array[] each with tag, name, tgz (download URL) and published
      */
-    public function pickRelease(array $releases)
+    public function filterReleases(array $releases)
     {
+        $suitable = [];
         foreach ($releases as $release) {
             if (!empty($release['draft'])) {
                 continue;
@@ -121,15 +134,17 @@ class Channel
             }
             foreach ($release['assets'] ?? [] as $asset) {
                 if (preg_match('/^dokuwiki-.*\.tgz$/', $asset['name'] ?? '')) {
-                    return [
+                    $suitable[] = [
                         'tag' => $release['tag_name'],
                         'name' => $release['name'] ?: $release['tag_name'],
                         'tgz' => $asset['browser_download_url'],
+                        'published' => $release['published_at'] ?? '',
                     ];
+                    break;
                 }
             }
         }
-        return null;
+        return $suitable;
     }
 
     /**

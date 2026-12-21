@@ -24,6 +24,12 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     protected $statefile;
     /** @var Channel|null the channel to upgrade from */
     protected $channel;
+    /** @var array[] the releases of the channel, newest first */
+    public $releases = [];
+    /** @var array|null the release chosen in the version check */
+    public $release;
+    /** @var bool the chosen release is older than the installed version */
+    public $downgrade = false;
     /** @var string URL to the plugin.info.txt file of the upgrade plugin */
     public $pluginversion;
 
@@ -83,12 +89,39 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     // region Steps
 
     /**
-     * Check various versions
+     * The channel to upgrade from
+     *
+     * @return Channel|null
+     */
+    public function getChannel()
+    {
+        return $this->channel;
+    }
+
+    /**
+     * Whether the version check chose an older release and saved that
      *
      * @return bool
      */
-    public function checkVersions()
+    public function isDowngradePending()
     {
+        $state = $this->loadState();
+        return !empty($state['downgrade']);
+    }
+
+    /**
+     * Check various versions
+     *
+     * An older release than the installed version is a downgrade: it does not fail the check but
+     * sets $downgrade, and the caller must get it confirmed.
+     *
+     * @param string $tag the release to install, empty for the newest
+     * @return bool
+     */
+    public function checkVersions($tag = '')
+    {
+        global $conf;
+
         $ok = true;
 
         // we need SSL - only newer HTTPClients check that themselves
@@ -103,19 +136,31 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
 
         // get the available version: VERSION at the release tag, else the release name
         $http = new DokuHTTPClient();
-        $release = $this->channel->latestRelease($http);
-        if (!$release) {
+        $this->releases = (array)$this->channel->releases($http, $conf['tmpdir']);
+        if (!$this->releases) {
             $this->log('error', $this->getLang('vs_norelease'), hsc($this->channel->name), hsc($http->error));
             return false;
         }
+        $release = $this->releases[0];
+        if ($tag !== '') {
+            $release = null;
+            foreach ($this->releases as $candidate) {
+                if ($candidate['tag'] === $tag) {
+                    $release = $candidate;
+                }
+            }
+            if (!$release) {
+                $this->log('error', $this->getLang('vs_norelease_tag'), hsc($tag), hsc($this->channel->name));
+                return false;
+            }
+        }
+        $this->release = $release;
         $tgzversion = trim((string)$http->get($this->channel->rawUrl($release['tag'], 'VERSION')));
         if ($tgzversion === '' || $http->status != 200) {
             $tgzversion = $release['name'];
         }
         $this->log('notice', $this->getLang('vs_channel'), hsc($this->channel->name), hsc($release['name']));
         $this->tgzurl = $release['tgz'];
-        io_mkdir_p(dirname($this->statefile));
-        file_put_contents($this->statefile, json_encode(['tgz' => $this->tgzurl, 'version' => $tgzversion]));
         $tgzversionnum = $this->dateFromVersion($tgzversion);
         if ($tgzversionnum === 0) {
             $this->log('error', $this->getLang('vs_tgzno'));
@@ -136,8 +181,8 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             $ok = false;
         } elseif ($tgzversionnum) {
             if ($tgzversionnum < $versionnum) {
-                $this->log('warning', $this->getLang('vs_newer'));
-                $ok = false;
+                $this->log('warning', $this->getLang('vs_older'), hsc($version), hsc($tgzversion));
+                $this->downgrade = true;
             } elseif ($tgzversionnum == $versionnum && $tgzversion == $version) {
                 $this->log('warning', $this->getLang('vs_same'));
                 $ok = false;
@@ -164,6 +209,7 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             $ok = false;
         }
 
+        $this->saveState(['tgz' => $this->tgzurl, 'version' => $tgzversion, 'downgrade' => $this->downgrade]);
         return $ok;
     }
 
@@ -175,8 +221,7 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     public function downloadTarball()
     {
         if (!$this->tgzurl) {
-            $state = is_file($this->statefile) ? json_decode((string)file_get_contents($this->statefile), true) : [];
-            $this->tgzurl = $state['tgz'] ?? '';
+            $this->tgzurl = $this->loadState()['tgz'] ?? '';
         }
         if (!$this->tgzurl) {
             $this->log('error', $this->getLang('dl_fail'));
@@ -418,6 +463,28 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     }
 
     // region utilities
+
+    /**
+     * Keep the release chosen in the version check for the following steps
+     *
+     * @param array $state
+     */
+    protected function saveState(array $state)
+    {
+        io_mkdir_p(dirname($this->statefile));
+        file_put_contents($this->statefile, json_encode($state));
+    }
+
+    /**
+     * @return array the release chosen in the version check, empty if there is none
+     */
+    protected function loadState()
+    {
+        if (!is_file($this->statefile)) {
+            return [];
+        }
+        return (array)json_decode((string)file_get_contents($this->statefile), true);
+    }
 
     /**
      * Figure out the release date from the version string

@@ -20,6 +20,8 @@ $lang['vs_plugin']  = 'There is a newer upgrade plugin available (%s) you should
 $lang['vs_channel'] = 'Channel <b>%s</b> offers <b>%s</b>.';
 $lang['vs_nochannel'] = 'There is no release channel <b>%s</b>, check the channels in the configuration.';
 $lang['vs_norelease'] = 'Channel <b>%s</b> has no release with a DokuWiki archive. %s';
+$lang['vs_norelease_tag'] = 'There is no release <b>%s</b> with a DokuWiki archive in channel <b>%s</b>.';
+$lang['vs_older']   = 'You\'re running <b>%s</b>, so switching to the older <b>%s</b> is a downgrade. Confirm it to continue.';
 $lang['vs_ssl']     = 'Your PHP seems not to support SSL streams, downloading the needed data will most likely fail. Upgrade manually instead.';
 
 $lang['dl_from']    = 'Downloading archive from %s...';
@@ -47,6 +49,10 @@ $lang['rm_mismatch']= 'Case mismatch for deprecated file <code>%s</code>. Please
 $lang['finish']     = 'Upgrade completed. Enjoy your new DokuWiki';
 
 $lang['channel'] = 'Upgrade from channel';
+$lang['release'] = 'Release';
+$lang['btn_recheck'] = 'Check this release';
+$lang['downgrade_confirm'] = 'Yes, switch to the older version';
+$lang['downgrade_missing'] = 'Switching to an older version needs your confirmation. Abort and check the release again.';
 
 $lang['btn_continue'] = 'Continue';
 $lang['btn_abort']    = 'Abort';
