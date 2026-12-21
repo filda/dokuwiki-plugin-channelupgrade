@@ -14,7 +14,7 @@ class ComposerStaticInit0fdacd54c0d93f3cc04dc55498ad4a6e
         ),
         'd' =>
         array (
-            'dokuwiki\\plugin\\channelupgrade\\HTTP\\' => 36,
+            'dokuwiki\\plugin\\channelupgrade\\' => 31,
         ),
     );
 
@@ -27,9 +27,9 @@ class ComposerStaticInit0fdacd54c0d93f3cc04dc55498ad4a6e
         array (
             0 => __DIR__ . '/..' . '/splitbrain/php-archive/src',
         ),
-        'dokuwiki\\plugin\\channelupgrade\\HTTP\\' =>
+        'dokuwiki\\plugin\\channelupgrade\\' =>
         array (
-            0 => __DIR__ . '/../..' . '/HTTP',
+            0 => __DIR__ . '/../..' . '/',
         ),
     );
 

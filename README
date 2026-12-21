@@ -10,6 +10,12 @@ https://github.com/splitbrain/dokuwiki-plugin-upgrade). It has its own
 name, so the extension manager does not replace it with the original
 and both can be installed side by side.
 
+Channels are set in the configuration manager, one per line as
+"name type owner/repository": type github offers the releases of a
+GitHub repository, github-pre also its pre-releases. A release must
+carry a dokuwiki-*.tgz archive. On the command line, choose one with
+--channel <name>.
+
 Source and issues: https://github.com/filda/dokuwiki-plugin-channelupgrade
 
 If you install this plugin manually, make sure it is installed in

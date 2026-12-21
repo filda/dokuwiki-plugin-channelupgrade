@@ -8,5 +8,5 @@ $baseDir = dirname($vendorDir);
 return array(
     'splitbrain\\phpcli\\' => array($vendorDir . '/splitbrain/php-cli/src'),
     'splitbrain\\PHPArchive\\' => array($vendorDir . '/splitbrain/php-archive/src'),
-    'dokuwiki\\plugin\\channelupgrade\\HTTP\\' => array($baseDir . '/HTTP'),
+    'dokuwiki\\plugin\\channelupgrade\\' => array($baseDir . '/'),
 );

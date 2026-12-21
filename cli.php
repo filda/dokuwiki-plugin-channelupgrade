@@ -36,6 +36,12 @@ class cli_plugin_channelupgrade extends DokuWiki_CLI_Plugin
         );
         $options->registerArgument('check|run', 'Either only check if an update can be done or do it', 'true');
         $options->registerOption('ignoreversions', 'Ignore the version check results and continue anyway', 'i');
+        $options->registerOption(
+            'channel',
+            'The release channel to upgrade from, default: the preselected one',
+            'c',
+            'name'
+        );
     }
 
     /** @inheritDoc */
@@ -50,6 +56,7 @@ class cli_plugin_channelupgrade extends DokuWiki_CLI_Plugin
             $this->fatal('Unknown command');
         }
 
+        $this->helper->selectChannel((string)$options->getOpt('channel', '')) || $this->fatal('Upgrade aborted');
         if (!$this->helper->checkVersions() && !$options->getOpt('ignoreversions')) {
             $this->fatal('Upgrade aborted');
         }
