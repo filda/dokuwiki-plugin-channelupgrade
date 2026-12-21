@@ -8,6 +8,7 @@
  */
 
 use dokuwiki\plugin\channelupgrade\Channel;
+use dokuwiki\plugin\channelupgrade\Compatibility;
 use dokuwiki\plugin\channelupgrade\DistFiles;
 use dokuwiki\plugin\channelupgrade\HTTP\DokuHTTPClient;
 use splitbrain\PHPArchive\FileInfo;
@@ -31,6 +32,8 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     public $release;
     /** @var bool the chosen release is older than the installed version */
     public $downgrade = false;
+    /** @var bool an installed extension is known to be broken with the new release */
+    public $broken = false;
     /** @var string URL to the plugin.info.txt file of the upgrade plugin */
     public $pluginversion;
 
@@ -108,6 +111,17 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     {
         $state = $this->loadState();
         return !empty($state['downgrade']);
+    }
+
+    /**
+     * Whether the check step found extensions that are broken with the new release
+     *
+     * @return bool
+     */
+    public function isBrokenPending()
+    {
+        $state = $this->loadState();
+        return !empty($state['broken']);
     }
 
     /**
@@ -301,6 +315,7 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
         $this->log('notice', $this->getLang('ck_start'));
         $ok = $this->traverseCheckAndCopy('', true);
         $this->planDeletion();
+        $this->checkExtensions();
         if ($ok) {
             $this->log('success', '<b>' . $this->getLang('ck_done') . '</b>');
         } else {
@@ -413,6 +428,56 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             }
         }
         $this->saveState(array_merge($this->loadState(), ['delete' => $plan['delete']]));
+    }
+
+    /**
+     * Check whether the installed third-party extensions work with the new release
+     *
+     * A broken one sets $broken, and the caller must get the upgrade confirmed.
+     */
+    protected function checkExtensions()
+    {
+        $this->broken = false;
+        $ids = Compatibility::installed(DOKU_INC, $this->tgzdir, $this->getPluginName());
+        $results = [];
+        $listfile = $this->tgzdir . Compatibility::LIST_FILE;
+        if (!$ids) {
+            $results = [];
+        } elseif (is_file($listfile)) {
+            $results = Compatibility::fromList($ids, (array)json_decode((string)file_get_contents($listfile), true));
+        } else {
+            $http = new DokuHTTPClient();
+            $answer = json_decode((string)$http->get(Compatibility::repositoryUrl($ids)), true);
+            if (is_array($answer)) {
+                $version = trim((string)file_get_contents($this->tgzdir . 'VERSION'));
+                $results = Compatibility::fromRepository($ids, $answer, (string)$this->dateFromVersion($version));
+            } else {
+                $this->log('notice', $this->getLang('ext_norepo'), hsc($http->error));
+            }
+        }
+
+        foreach ($results as $id => $result) {
+            $note = $result['note'] === '' ? '' : ' (' . hsc($result['note']) . ')';
+            switch ($result['status']) {
+                case 'broken':
+                    $this->log('warning', $this->getLang('ext_broken'), hsc($id), $note);
+                    $this->broken = true;
+                    break;
+                case 'incompatible':
+                    $this->log('warning', $this->getLang('ext_incompatible'), hsc($id), $note);
+                    break;
+                case 'untested':
+                    $this->log('notice', $this->getLang('ext_untested'), hsc($id));
+                    break;
+                case 'unknown':
+                    $this->log('notice', $this->getLang('ext_unknown'), hsc($id));
+                    break;
+            }
+        }
+        if ($this->broken) {
+            $this->log('warning', '<b>' . $this->getLang('ext_confirm') . '</b>');
+        }
+        $this->saveState(array_merge($this->loadState(), ['broken' => $this->broken]));
     }
 
     /**
