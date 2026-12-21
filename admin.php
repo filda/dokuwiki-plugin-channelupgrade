@@ -85,6 +85,9 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
         if ($next == 'version') {
             $this->displayChannelSelect();
         }
+        if ($next == 'download' && $this->helper->release) {
+            $this->displayReleaseSelect();
+        }
         if ($next) {
             echo '<button type="submit"
                           name="step[' . $next . ']"
@@ -97,6 +100,7 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
             echo '<button type="submit"
                           name="step[cancel]"
                           value="1"
+                          formnovalidate="formnovalidate"
                           class="button abort">✖ ' .
                 $this->getLang('btn_abort') .
                 '</button>';
@@ -118,6 +122,27 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
                 hsc("$name ({$channel->repo})") . '</option>';
         }
         echo '</select></label> ';
+    }
+
+    /**
+     * Display the releases of the channel to check another one, and the downgrade confirmation
+     */
+    private function displayReleaseSelect()
+    {
+        echo '<input type="hidden" name="channel" value="' . hsc($this->helper->getChannel()->name) . '" />';
+        echo '<label class="release">' . $this->getLang('release') . ' <select name="release">';
+        foreach ($this->helper->releases as $release) {
+            $selected = $release['tag'] === $this->helper->release['tag'] ? ' selected="selected"' : '';
+            echo '<option value="' . hsc($release['tag']) . '"' . $selected . '>' .
+                hsc(trim($release['name'] . ' ' . substr($release['published'], 0, 10))) . '</option>';
+        }
+        echo '</select></label> ';
+        echo '<button type="submit" name="step[version]" value="1" class="button" formnovalidate="formnovalidate">' .
+            $this->getLang('btn_recheck') . '</button> ';
+        if ($this->helper->downgrade) {
+            echo '<label class="downgrade"><input type="checkbox" name="downgrade" value="1" required="required" /> ' .
+                $this->getLang('downgrade_confirm') . '</label> ';
+        }
     }
 
     /**
@@ -176,14 +201,21 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
             $next = false;
             if ($step == 'version') {
                 global $INPUT;
-                $ok = $this->helper->selectChannel($INPUT->str('channel')) && $this->helper->checkVersions();
+                $ok = $this->helper->selectChannel($INPUT->str('channel')) &&
+                    $this->helper->checkVersions($INPUT->str('release'));
                 $next = 'download';
             } elseif ($step == 'done') {
                 echo $this->locale_xhtml('final');
                 $next = '';
                 $abrt = '';
             } elseif (!file_exists($this->helper->tgzfile)) {
-                if ($ok = $this->helper->downloadTarball()) $next = 'unpack';
+                global $INPUT;
+                if ($this->helper->isDowngradePending() && !$INPUT->bool('downgrade')) {
+                    $this->log('error', $this->getLang('downgrade_missing'));
+                    $ok = false;
+                } elseif ($ok = $this->helper->downloadTarball()) {
+                    $next = 'unpack';
+                }
             } elseif (!is_dir($this->helper->tgzdir)) {
                 if ($ok = $this->helper->extractTarball()) $next = 'check';
             } elseif ($step != 'upgrade') {

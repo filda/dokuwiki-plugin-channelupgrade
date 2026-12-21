@@ -3,6 +3,7 @@
 namespace dokuwiki\plugin\channelupgrade\test;
 
 use dokuwiki\plugin\channelupgrade\Channel;
+use dokuwiki\plugin\channelupgrade\HTTP\DokuHTTPClient;
 use DokuWikiTest;
 
 /**
@@ -52,9 +53,9 @@ class ChannelTest extends DokuWikiTest
                 'assets' => [['name' => 'dokuwiki-2026-07-14d.tgz', 'browser_download_url' => 'https://x/stable.tgz']]],
         ];
         return [
-            'pre-releases included' => [$releases, 'github-pre', 'dev2026-12-21-535bba1', 'https://x/dev.tgz'],
-            'releases only' => [$releases, 'github', 'release-2026-07-14d', 'https://x/stable.tgz'],
-            'no archive' => [[['tag_name' => 'x', 'name' => 'x', 'assets' => []]], 'github', null, null],
+            'pre-releases included' => [$releases, 'github-pre', ['dev2026-12-21-535bba1', 'release-2026-07-14d']],
+            'releases only' => [$releases, 'github', ['release-2026-07-14d']],
+            'no archive' => [[['tag_name' => 'x', 'name' => 'x', 'assets' => []]], 'github', []],
         ];
     }
 
@@ -62,12 +63,40 @@ class ChannelTest extends DokuWikiTest
      * @dataProvider provideReleases
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('provideReleases')]
-    public function testPickRelease(array $releases, string $type, ?string $tag, ?string $tgz): void
+    public function testFilterReleases(array $releases, string $type, array $tags): void
     {
-        $release = (new Channel('test', $type, 'owner/repo'))->pickRelease($releases);
+        $suitable = (new Channel('test', $type, 'owner/repo'))->filterReleases($releases);
 
-        $this->assertSame($tag, $release['tag'] ?? null);
-        $this->assertSame($tgz, $release['tgz'] ?? null);
+        $this->assertSame($tags, array_column($suitable, 'tag'));
+        if ($tags) {
+            $this->assertStringEndsWith('.tgz', $suitable[0]['tgz']);
+        }
+    }
+
+    public function testReleasesAreCached(): void
+    {
+        $http = new class extends DokuHTTPClient {
+            /** @var int static, because the channel sends API requests through a copy */
+            public static $calls = 0;
+
+            public function get($url, $sloppy304 = false)
+            {
+                self::$calls++;
+                return json_encode([['tag_name' => 'v1', 'name' => 'v1', 'assets' => [
+                    ['name' => 'dokuwiki-v1.tgz', 'browser_download_url' => 'https://x/v1.tgz'],
+                ]]]);
+            }
+        };
+        $channel = new Channel('test', 'github', 'owner/cached');
+        global $conf;
+        $cachedir = $conf['tmpdir'] . '/channelcache';
+
+        $first = $channel->releases($http, $cachedir);
+        $second = $channel->releases($http, $cachedir);
+
+        $this->assertSame(1, $http::$calls);
+        $this->assertSame($first, $second);
+        $this->assertSame('v1', $second[0]['tag']);
     }
 
     public function testRawUrl(): void
