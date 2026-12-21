@@ -40,7 +40,8 @@ class helper_plugin_upgrade extends DokuWiki_Plugin
         $this->tgzdir = $conf['tmpdir'] . '/dokuwiki-upgrade/';
         $this->tgzversion = "https://raw.githubusercontent.com/splitbrain/dokuwiki/$branch/VERSION";
         $this->composer = "https://raw.githubusercontent.com/splitbrain/dokuwiki/$branch/composer.json";
-        $this->pluginversion = "https://raw.githubusercontent.com/splitbrain/dokuwiki-plugin-upgrade/master/plugin.info.txt";
+        $this->pluginversion =
+            "https://raw.githubusercontent.com/filda/dokuwiki-plugin-channelupgrade/main/plugin.info.txt";
     }
 
     /**
