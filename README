@@ -16,6 +16,13 @@ GitHub repository, github-pre also its pre-releases. A release must
 carry a dokuwiki-*.tgz archive. On the command line, choose one with
 --channel <name> and an older release with --release <tag>.
 
+After an upgrade the plugin writes data/dist-files.sha256, the list of
+the installed release's files (DokuWiki NG writes it on installation).
+On the next upgrade, files of that list which the new release no
+longer has are deleted, unless they were changed after the
+installation; data/, conf/ and this plugin are never touched. Without
+a list for the installed version, data/deleted.files alone decides.
+
 Source and issues: https://github.com/filda/dokuwiki-plugin-channelupgrade
 
 If you install this plugin manually, make sure it is installed in

@@ -108,6 +108,14 @@ trait UpgradePluginTrait
     }
 
     /**
+     * @return string
+     */
+    public function getPluginName()
+    {
+        return 'channelupgrade';
+    }
+
+    /**
      * @param string $key
      * @return mixed the default setting, configuration is not read
      */

@@ -8,6 +8,7 @@
  */
 
 use dokuwiki\plugin\channelupgrade\Channel;
+use dokuwiki\plugin\channelupgrade\DistFiles;
 use dokuwiki\plugin\channelupgrade\HTTP\DokuHTTPClient;
 use splitbrain\PHPArchive\FileInfo;
 use splitbrain\PHPArchive\Tar;
@@ -299,6 +300,7 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     {
         $this->log('notice', $this->getLang('ck_start'));
         $ok = $this->traverseCheckAndCopy('', true);
+        $this->planDeletion();
         if ($ok) {
             $this->log('success', '<b>' . $this->getLang('ck_done') . '</b>');
         } else {
@@ -331,30 +333,30 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     {
         global $conf;
 
+        foreach ($this->loadState()['delete'] ?? [] as $line) {
+            $this->deleteObsoleteFile($line);
+        }
+
         $list = file($this->tgzdir . 'data/deleted.files');
         foreach ($list as $line) {
             $line = trim(preg_replace('/#.*$/', '', $line));
             if (!$line) continue;
-            $file = DOKU_INC . $line;
-            if (!file_exists($file)) continue;
-
-            // check that the given file is a case sensitive match
-            if (basename(realpath($file)) != basename($file)) {
-                $this->log('info', $this->getLang('rm_mismatch'), hsc($line));
-                continue;
-            }
-
-            if (
-                (is_dir($file) && $this->recursiveDelete($file)) ||
-                @unlink($file)
-            ) {
-                $this->log('info', $this->getLang('rm_done'), hsc($line));
-            } else {
-                $this->log('error', $this->getLang('rm_fail'), hsc($line));
-            }
+            $this->deleteObsoleteFile($line);
         }
+
+
         // delete install
         @unlink(DOKU_INC . 'install.php');
+
+        // the list of the installed files for the next upgrade, without the ones deleted above
+        $version = trim((string)file_get_contents($this->tgzdir . 'VERSION'));
+        $files = DistFiles::parse(DistFiles::create($this->tgzdir, $version))['files'];
+        foreach (array_keys($files) as $path) {
+            if (!is_file(DOKU_INC . $path)) {
+                unset($files[$path]);
+            }
+        }
+        file_put_contents(DOKU_INC . DistFiles::FILE, DistFiles::format($version, $files));
 
         // make sure update message will be gone
         @touch(DOKU_INC . 'doku.php');
@@ -383,6 +385,61 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     }
 
     // endregion
+
+    /**
+     * Decide which installed files the new release no longer has, by the list of installed files
+     *
+     * The list is only used when its version matches the installed VERSION, else data/deleted.files
+     * alone decides. Must run before the copy, which overwrites VERSION.
+     */
+    protected function planDeletion()
+    {
+        $plan = ['delete' => [], 'modified' => []];
+        $listfile = DOKU_INC . DistFiles::FILE;
+        $current = DistFiles::parse(is_file($listfile) ? (string)file_get_contents($listfile) : '');
+        $versiondata = getVersionData();
+        if (!$current['files'] || $current['version'] !== trim((string)($versiondata['date'] ?? ''))) {
+            $this->log('notice', $this->getLang('rm_nolist'));
+        } else {
+            $version = trim((string)file_get_contents($this->tgzdir . 'VERSION'));
+            $target = DistFiles::parse(DistFiles::create($this->tgzdir, $version));
+            $plugin = 'lib/plugins/' . $this->getPluginName();
+            $plan = DistFiles::obsolete($current['files'], $target['files'], DOKU_INC, $plugin);
+            foreach ($plan['delete'] as $path) {
+                $this->log('info', $this->getLang('rm_planned'), hsc($path));
+            }
+            foreach ($plan['modified'] as $path) {
+                $this->log('warning', $this->getLang('rm_modified'), hsc($path));
+            }
+        }
+        $this->saveState(array_merge($this->loadState(), ['delete' => $plan['delete']]));
+    }
+
+    /**
+     * Delete an obsolete file or directory of the installation
+     *
+     * @param string $line path relative to the installation
+     */
+    protected function deleteObsoleteFile($line)
+    {
+        $file = DOKU_INC . $line;
+        if (!file_exists($file)) return;
+
+        // check that the given file is a case sensitive match
+        if (basename(realpath($file)) != basename($file)) {
+            $this->log('info', $this->getLang('rm_mismatch'), hsc($line));
+            return;
+        }
+
+        if (
+            (is_dir($file) && $this->recursiveDelete($file)) ||
+            @unlink($file)
+        ) {
+            $this->log('info', $this->getLang('rm_done'), hsc($line));
+        } else {
+            $this->log('error', $this->getLang('rm_fail'), hsc($line));
+        }
+    }
 
     /**
      * Traverse over the given dir and compare it to the DokuWiki dir

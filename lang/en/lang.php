@@ -45,6 +45,9 @@ $lang['tv_nodir']   = 'Could not create directory <code>%s</code>!';
 $lang['tv_done']    = 'updated <code>%s</code>';
 $lang['rm_done']    = 'Deprecated <code>%s</code> deleted.';
 $lang['rm_fail']    = 'Could not delete deprecated <code>%s</code>. <b>Please delete manually!</b>';
+$lang['rm_nolist']  = 'There is no list of the installed files for the current version, so only the list of deprecated files of the new release decides what is deleted.';
+$lang['rm_planned'] = '<code>%s</code> is not part of the new release and will be deleted.';
+$lang['rm_modified'] = '<code>%s</code> is not part of the new release, but was changed after the installation and will be kept.';
 $lang['rm_mismatch']= 'Case mismatch for deprecated file <code>%s</code>. Please check manually if file should really be deleted.';
 $lang['finish']     = 'Upgrade completed. Enjoy your new DokuWiki';
 
