@@ -88,6 +88,10 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
         if ($next == 'download' && $this->helper->release) {
             $this->displayReleaseSelect();
         }
+        if ($next == 'upgrade' && $this->helper->broken) {
+            echo '<label class="broken"><input type="checkbox" name="broken" value="1" required="required" /> ' .
+                $this->getLang('broken_confirm') . '</label> ';
+        }
         if ($next) {
             echo '<button type="submit"
                           name="step[' . $next . ']"
@@ -221,7 +225,11 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
             } elseif ($step != 'upgrade') {
                 if ($ok = $this->helper->checkPermissions()) $next = 'upgrade';
             } elseif ($step == 'upgrade') {
-                if ($ok = $this->helper->copyFiles()) {
+                global $INPUT;
+                if ($this->helper->isBrokenPending() && !$INPUT->bool('broken')) {
+                    $this->log('error', $this->getLang('broken_missing'));
+                    $ok = false;
+                } elseif ($ok = $this->helper->copyFiles()) {
                     $ok = $this->helper->deleteObsoleteFiles();
                     $this->helper->cleanup();
                     $next = 'done';
