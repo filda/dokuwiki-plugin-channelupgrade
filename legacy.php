@@ -109,6 +109,17 @@ trait UpgradePluginTrait
 
     /**
      * @param string $key
+     * @return mixed the default setting, configuration is not read
+     */
+    public function getConf($key)
+    {
+        $conf = [];
+        include __DIR__ . '/conf/default.php';
+        return $conf[$key] ?? null;
+    }
+
+    /**
+     * @param string $key
      * @return string
      */
     public function getLang($key)

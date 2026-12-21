@@ -82,6 +82,9 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
         echo '<input type="hidden" name="do" value="admin" />';
         echo '<input type="hidden" name="page" value="channelupgrade" />';
         echo '<input type="hidden" name="sectok" value="' . getSecurityToken() . '" />';
+        if ($next == 'version') {
+            $this->displayChannelSelect();
+        }
         if ($next) {
             echo '<button type="submit"
                           name="step[' . $next . ']"
@@ -101,6 +104,20 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
         echo '</form>';
 
         $this->displayProgressBar($next);
+    }
+
+    /**
+     * Display the choice of the channel to upgrade from
+     */
+    private function displayChannelSelect()
+    {
+        $preselected = $this->getConf('channel');
+        echo '<label class="channel">' . $this->getLang('channel') . ' <select name="channel">';
+        foreach ($this->helper->getChannels() as $name => $channel) {
+            echo '<option value="' . hsc($name) . '"' . ($name === $preselected ? ' selected="selected"' : '') . '>' .
+                hsc("$name ({$channel->repo})") . '</option>';
+        }
+        echo '</select></label> ';
     }
 
     /**
@@ -158,7 +175,8 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
             $abrt = true;
             $next = false;
             if ($step == 'version') {
-                $ok = $this->helper->checkVersions();
+                global $INPUT;
+                $ok = $this->helper->selectChannel($INPUT->str('channel')) && $this->helper->checkVersions();
                 $next = 'download';
             } elseif ($step == 'done') {
                 echo $this->locale_xhtml('final');

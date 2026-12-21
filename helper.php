@@ -7,6 +7,7 @@
  * @author  Andreas Gohr <andi@splitbrain.org>
  */
 
+use dokuwiki\plugin\channelupgrade\Channel;
 use dokuwiki\plugin\channelupgrade\HTTP\DokuHTTPClient;
 use splitbrain\PHPArchive\FileInfo;
 use splitbrain\PHPArchive\Tar;
@@ -19,10 +20,10 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     public $tgzfile;
     /** @var string full path to where the file will be extracted to */
     public $tgzdir;
-    /** @var string URL to the VERSION file of the new DokuWiki release */
-    public $tgzversion;
-    /** @var string URL to the composer.json file of the new DokuWiki release */
-    protected $composer;
+    /** @var string full path to the release chosen in the version check, kept between the steps */
+    protected $statefile;
+    /** @var Channel|null the channel to upgrade from */
+    protected $channel;
     /** @var string URL to the plugin.info.txt file of the upgrade plugin */
     public $pluginversion;
 
@@ -33,13 +34,9 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     {
         global $conf;
 
-        $branch = 'stable';
-
-        $this->tgzurl = "https://github.com/splitbrain/dokuwiki/archive/$branch.tar.gz";
         $this->tgzfile = $conf['tmpdir'] . '/dokuwiki-channelupgrade.tgz';
         $this->tgzdir = $conf['tmpdir'] . '/dokuwiki-channelupgrade/';
-        $this->tgzversion = "https://raw.githubusercontent.com/splitbrain/dokuwiki/$branch/VERSION";
-        $this->composer = "https://raw.githubusercontent.com/splitbrain/dokuwiki/$branch/composer.json";
+        $this->statefile = $conf['tmpdir'] . '/dokuwiki-channelupgrade.json';
         $this->pluginversion =
             "https://raw.githubusercontent.com/filda/dokuwiki-plugin-channelupgrade/main/plugin.info.txt";
     }
@@ -51,6 +48,36 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     public function setLogger($logger)
     {
         $this->logger = $logger;
+    }
+
+    /**
+     * The configured release channels
+     *
+     * @return Channel[] by name
+     */
+    public function getChannels()
+    {
+        return Channel::parseList($this->getConf('channels'));
+    }
+
+    /**
+     * Choose the channel to upgrade from
+     *
+     * @param string $name empty for the preselected channel
+     * @return bool false when there is no such channel
+     */
+    public function selectChannel($name)
+    {
+        if ($name === '') {
+            $name = (string)$this->getConf('channel');
+        }
+        $channels = $this->getChannels();
+        if (!isset($channels[$name])) {
+            $this->log('error', $this->getLang('vs_nochannel'), hsc($name));
+            return false;
+        }
+        $this->channel = $channels[$name];
+        return true;
     }
 
     // region Steps
@@ -70,13 +97,25 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             $ok = false;
         }
 
-        // get the available version
-        $http = new DokuHTTPClient();
-        $tgzversion = trim($http->get($this->tgzversion));
-        if (!$tgzversion) {
-            $this->log('error', $this->getLang('vs_tgzno') . ' ' . hsc($http->error));
-            $ok = false;
+        if (!$this->channel && !$this->selectChannel('')) {
+            return false;
         }
+
+        // get the available version: VERSION at the release tag, else the release name
+        $http = new DokuHTTPClient();
+        $release = $this->channel->latestRelease($http);
+        if (!$release) {
+            $this->log('error', $this->getLang('vs_norelease'), hsc($this->channel->name), hsc($http->error));
+            return false;
+        }
+        $tgzversion = trim((string)$http->get($this->channel->rawUrl($release['tag'], 'VERSION')));
+        if ($tgzversion === '' || $http->status != 200) {
+            $tgzversion = $release['name'];
+        }
+        $this->log('notice', $this->getLang('vs_channel'), hsc($this->channel->name), hsc($release['name']));
+        $this->tgzurl = $release['tgz'];
+        io_mkdir_p(dirname($this->statefile));
+        file_put_contents($this->statefile, json_encode(['tgz' => $this->tgzurl, 'version' => $tgzversion]));
         $tgzversionnum = $this->dateFromVersion($tgzversion);
         if ($tgzversionnum === 0) {
             $this->log('error', $this->getLang('vs_tgzno'));
@@ -117,10 +156,10 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
         }
 
         // check if PHP is up to date
-        $json = $http->get($this->composer);
-        $data = json_decode($json, true);
-        $minphp = $data['config']['platform']['php'];
-        if (version_compare(phpversion(), $minphp, '<')) {
+        $json = $http->get($this->channel->rawUrl($release['tag'], 'composer.json'));
+        $data = json_decode((string)$json, true);
+        $minphp = $data['config']['platform']['php'] ?? '';
+        if ($minphp && version_compare(phpversion(), $minphp, '<')) {
             $this->log('error', $this->getLang('vs_php'), $minphp, phpversion());
             $ok = false;
         }
@@ -135,6 +174,14 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
      */
     public function downloadTarball()
     {
+        if (!$this->tgzurl) {
+            $state = is_file($this->statefile) ? json_decode((string)file_get_contents($this->statefile), true) : [];
+            $this->tgzurl = $state['tgz'] ?? '';
+        }
+        if (!$this->tgzurl) {
+            $this->log('error', $this->getLang('dl_fail'));
+            return false;
+        }
         $this->log('notice', $this->getLang('dl_from'), $this->tgzurl);
 
         @set_time_limit(300);
@@ -285,6 +332,7 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     public function cleanUp()
     {
         @unlink($this->tgzfile);
+        @unlink($this->statefile);
         $this->recursiveDelete($this->tgzdir);
         return true;
     }
