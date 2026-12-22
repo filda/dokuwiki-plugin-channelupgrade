@@ -268,6 +268,24 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     }
 
     /**
+     * Take a local archive instead of downloading a release, for testing a build before it is published
+     *
+     * @param string $file path to a dokuwiki-*.tgz
+     * @return bool
+     */
+    public function useArchive($file)
+    {
+        $this->cleanUp();
+        io_mkdir_p(dirname($this->tgzfile));
+        if (!is_file($file) || !copy($file, $this->tgzfile)) {
+            $this->log('error', $this->getLang('dl_noarchive'), hsc($file));
+            return false;
+        }
+        $this->log('notice', $this->getLang('dl_archive'), hsc($file));
+        return true;
+    }
+
+    /**
      * Unpack the tarball
      *
      * @return bool

@@ -43,6 +43,12 @@ class cli_plugin_channelupgrade extends DokuWiki_CLI_Plugin
             'name'
         );
         $options->registerOption('release', 'The release (tag) to install, default: the newest one', 'r', 'tag');
+        $options->registerOption(
+            'archive',
+            'Install this local .tgz instead of a release of a channel, without the version check',
+            'a',
+            'file'
+        );
     }
 
     /** @inheritDoc */
@@ -57,15 +63,20 @@ class cli_plugin_channelupgrade extends DokuWiki_CLI_Plugin
             $this->fatal('Unknown command');
         }
 
-        $this->helper->selectChannel((string)$options->getOpt('channel', '')) || $this->fatal('Upgrade aborted');
-        $checked = $this->helper->checkVersions((string)$options->getOpt('release', ''));
-        if (!$checked && !$options->getOpt('ignoreversions')) {
-            $this->fatal('Upgrade aborted');
+        $archive = (string)$options->getOpt('archive', '');
+        if ($archive !== '') {
+            $this->helper->useArchive($archive) || $this->fatal('Upgrade aborted');
+        } else {
+            $this->helper->selectChannel((string)$options->getOpt('channel', '')) || $this->fatal('Upgrade aborted');
+            $checked = $this->helper->checkVersions((string)$options->getOpt('release', ''));
+            if (!$checked && !$options->getOpt('ignoreversions')) {
+                $this->fatal('Upgrade aborted');
+            }
+            if ($this->helper->downgrade && !$options->getOpt('ignoreversions')) {
+                $this->fatal('This is a downgrade, confirm it with --ignoreversions');
+            }
+            $this->helper->downloadTarball() || $this->fatal('Upgrade aborted');
         }
-        if ($this->helper->downgrade && !$options->getOpt('ignoreversions')) {
-            $this->fatal('This is a downgrade, confirm it with --ignoreversions');
-        }
-        $this->helper->downloadTarball() || $this->fatal('Upgrade aborted');
         $this->helper->extractTarball() || $this->fatal('Upgrade aborted');
         $this->helper->checkPermissions() || $this->fatal('Upgrade aborted');
         if (!$dryrun) {

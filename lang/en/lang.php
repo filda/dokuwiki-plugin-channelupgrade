@@ -25,6 +25,8 @@ $lang['vs_older']   = 'You\'re running <b>%s</b>, so switching to the older <b>%
 $lang['vs_ssl']     = 'Your PHP seems not to support SSL streams, downloading the needed data will most likely fail. Upgrade manually instead.';
 
 $lang['dl_from']    = 'Downloading archive from %s...';
+$lang['dl_archive'] = 'Using the local archive %s.';
+$lang['dl_noarchive'] = 'Cannot read the local archive %s.';
 $lang['dl_fail']    = 'Download failed.';
 $lang['dl_done']    = 'Download completed (%s).';
 $lang['pk_extract'] = 'Unpacking archive...';
