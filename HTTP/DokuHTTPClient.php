@@ -23,6 +23,11 @@ class DokuHTTPClient extends HTTPClient {
         // call parent constructor
         parent::__construct();
 
+        // GitHub sometimes cuts off its answers for HTTP/1.0 clients
+        $this->http = '1.1';
+        // the client leaves the end of a chunked answer in the socket, where the next request would read it
+        $this->keep_alive = false;
+
         // set some values from the config
         $this->proxy_host   = $conf['proxy']['host'];
         $this->proxy_port   = $conf['proxy']['port'];
