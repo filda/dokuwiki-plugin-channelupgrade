@@ -32,7 +32,7 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     public $release;
     /** @var bool the chosen release is older than the installed version */
     public $downgrade = false;
-    /** @var bool an installed extension is known to be broken with the new release */
+    /** @var bool the new release breaks an installed extension or removes one the wiki depends on */
     public $broken = false;
     /** @var string URL to the plugin.info.txt file of the upgrade plugin */
     public $pluginversion;
@@ -114,7 +114,8 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     }
 
     /**
-     * Whether the check step found extensions that are broken with the new release
+     * Whether the check step found extensions that are broken with the new release, or that the
+     * wiki depends on and the upgrade removes
      *
      * @return bool
      */
@@ -370,13 +371,9 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             $this->deleteObsoleteFile($line);
         }
 
-        $list = file($this->tgzdir . 'data/deleted.files');
-        foreach ($list as $line) {
-            $line = trim(preg_replace('/#.*$/', '', $line));
-            if (!$line) continue;
+        foreach ($this->deprecatedFiles() as $line) {
             $this->deleteObsoleteFile($line);
         }
-
 
         // delete install
         @unlink(DOKU_INC . 'install.php');
@@ -449,14 +446,63 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     }
 
     /**
-     * Check whether the installed third-party extensions work with the new release
+     * The files and directories the new release lists as removed from earlier releases
      *
-     * A broken one sets $broken, and the caller must get the upgrade confirmed.
+     * @return string[] paths relative to the installation
+     */
+    protected function deprecatedFiles()
+    {
+        $paths = [];
+        foreach (file($this->tgzdir . 'data/deleted.files') ?: [] as $line) {
+            $line = trim(preg_replace('/#.*$/', '', $line));
+            if ($line !== '') {
+                $paths[] = $line;
+            }
+        }
+        return $paths;
+    }
+
+    /**
+     * Warn about the extensions the upgrade removes
+     *
+     * Losing the active authentication plugin or template sets $broken, and the caller must get the
+     * upgrade confirmed. A disabled plugin is not reported.
+     *
+     * @param string[] $ids
+     */
+    protected function reportRemoved(array $ids)
+    {
+        global $conf;
+
+        $active = [$conf['authtype'] => 'ext_removed_auth', 'template:' . $conf['template'] => 'ext_removed_template'];
+        $enabled = [];
+        foreach ($ids as $id) {
+            if (isset($active[$id])) {
+                $this->broken = true;
+                $this->log('error', $this->getLang($active[$id]), hsc($id));
+            } elseif (strpos($id, 'template:') !== 0 && !plugin_isdisabled($id)) {
+                $enabled[] = $id;
+            }
+        }
+        foreach ($enabled as $id) {
+            $this->log('warning', $this->getLang('ext_removed'), hsc($id));
+        }
+    }
+
+    /**
+     * Check which installed extensions the upgrade removes and whether the others work with the new release
+     *
+     * A broken one sets $broken, and the caller must get the upgrade confirmed. Needs the plan of
+     * planDeletion().
      */
     protected function checkExtensions()
     {
         $this->broken = false;
         $ids = Compatibility::installed(DOKU_INC, $this->tgzdir, $this->getPluginName());
+        $deletions = array_merge($this->loadState()['delete'] ?? [], $this->deprecatedFiles());
+        $removed = Compatibility::removed($ids, $deletions, DOKU_INC);
+        $this->reportRemoved($removed);
+        $ids = array_values(array_diff($ids, $removed));
         $results = [];
         $listfile = $this->tgzdir . Compatibility::LIST_FILE;
         if (!$ids) {
@@ -515,8 +561,26 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             @unlink($file)
         ) {
             $this->log('info', $this->getLang('rm_done'), hsc($line));
+            $this->deleteEmptyExtensionDirs(dirname($line));
         } else {
             $this->log('error', $this->getLang('rm_fail'), hsc($line));
+        }
+    }
+
+    /**
+     * Delete the directories an extension's deleted files leave empty
+     *
+     * DokuWiki takes every directory in lib/plugins for an installed plugin.
+     *
+     * @param string $dir path relative to the installation, its parents follow
+     */
+    protected function deleteEmptyExtensionDirs($dir)
+    {
+        while (preg_match('#^lib/(plugins|tpl)/[^/]#', $dir)) {
+            if (!is_dir(DOKU_INC . $dir) || count(scandir(DOKU_INC . $dir)) > 2 || !rmdir(DOKU_INC . $dir)) {
+                return;
+            }
+            $dir = dirname($dir);
         }
     }
 

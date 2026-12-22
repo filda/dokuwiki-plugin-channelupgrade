@@ -41,6 +41,35 @@ class Compatibility
     }
 
     /**
+     * The extensions that the upgrade deletes, because the installed release brought them and the
+     * new one does not
+     *
+     * @param string[] $ids extensions that the new release does not bring
+     * @param string[] $deletions files and directories the upgrade deletes, relative to the installation
+     * @param string $root installation directory
+     * @return string[] the ids that lose their info file
+     */
+    public static function removed(array $ids, array $deletions, $root)
+    {
+        $deletions = array_flip($deletions);
+        return array_values(array_filter($ids, static function ($id) use ($deletions, $root) {
+            $path = strpos($id, 'template:') === 0
+                ? 'lib/tpl/' . substr($id, strlen('template:')) . '/template.info.txt'
+                : 'lib/plugins/' . $id . '/plugin.info.txt';
+            if (!is_file(rtrim($root, '/') . '/' . $path)) {
+                return false;
+            }
+            while ($path !== '.') {
+                if (isset($deletions[$path]) || isset($deletions[$path . '/'])) {
+                    return true;
+                }
+                $path = dirname($path);
+            }
+            return false;
+        }));
+    }
+
+    /**
      * Rate the extensions by the tested list of a DokuWiki NG release
      *
      * @param string[] $ids
