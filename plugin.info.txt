@@ -1,7 +1,7 @@
-base   upgrade
-author Andreas Gohr
-email  andi@splitbrain.org
-date   2026-07-23
-name   DokuWiki Upgrade Plugin
-desc   Automatically upgrade your DokuWiki install to the most recent stable release
-url    http://www.dokuwiki.org/plugin:upgrade
+base   channelupgrade
+author Filip Šubr
+email  fsubr@centrum.cz
+date   2026-12-21
+name   Channel Upgrade
+desc   Upgrade DokuWiki from configurable release channels; a fork of the Upgrade plugin
+url    https://github.com/filda/dokuwiki-plugin-channelupgrade

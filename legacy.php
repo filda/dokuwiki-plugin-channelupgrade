@@ -134,4 +134,4 @@ class DokuWiki_Plugin
 
 // now the CLI plugin should load and run
 include(__DIR__ . '/cli.php');
-(new cli_plugin_upgrade())->run();
+(new cli_plugin_channelupgrade())->run();

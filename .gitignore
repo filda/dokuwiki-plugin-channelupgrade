@@ -2,3 +2,4 @@ myvendor/**/tests
 myvendor/**/examples
 myvendor/**/*.sh
 myvendor/**/.*
+/.idea/

@@ -1,17 +1,27 @@
-upgrade Plugin for DokuWiki
+Channel Upgrade Plugin for DokuWiki
 
-All documentation for this plugin can be found at
-http://www.dokuwiki.org/plugin:upgrade
+Upgrades DokuWiki from configurable release channels, such as the
+upstream stable release or the dev builds of DokuWiki NG, and lets you
+switch between them.
+
+This is a fork of the Upgrade plugin by Andreas Gohr
+(https://www.dokuwiki.org/plugin:upgrade,
+https://github.com/splitbrain/dokuwiki-plugin-upgrade). It has its own
+name, so the extension manager does not replace it with the original
+and both can be installed side by side.
+
+Source and issues: https://github.com/filda/dokuwiki-plugin-channelupgrade
 
 If you install this plugin manually, make sure it is installed in
-lib/plugins/upgrade/ - if the folder is called different it
+lib/plugins/channelupgrade/ - if the folder is called different it
 will not work!
 
-Please refer to http://www.dokuwiki.org/plugins for additional info
+Please refer to https://www.dokuwiki.org/plugins for additional info
 on how to install plugins in DokuWiki.
 
 ----
 Copyright (C) Andreas Gohr <andi@splitbrain.org>
+Copyright (C) Filip Šubr <fsubr@centrum.cz>
 
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

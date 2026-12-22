@@ -7,27 +7,27 @@ namespace Composer\Autoload;
 class ComposerStaticInit0fdacd54c0d93f3cc04dc55498ad4a6e
 {
     public static $prefixLengthsPsr4 = array (
-        's' => 
+        's' =>
         array (
             'splitbrain\\phpcli\\' => 18,
             'splitbrain\\PHPArchive\\' => 22,
         ),
-        'd' => 
+        'd' =>
         array (
-            'dokuwiki\\plugin\\upgrade\\HTTP\\' => 29,
+            'dokuwiki\\plugin\\channelupgrade\\HTTP\\' => 36,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'splitbrain\\phpcli\\' => 
+        'splitbrain\\phpcli\\' =>
         array (
             0 => __DIR__ . '/..' . '/splitbrain/php-cli/src',
         ),
-        'splitbrain\\PHPArchive\\' => 
+        'splitbrain\\PHPArchive\\' =>
         array (
             0 => __DIR__ . '/..' . '/splitbrain/php-archive/src',
         ),
-        'dokuwiki\\plugin\\upgrade\\HTTP\\' => 
+        'dokuwiki\\plugin\\channelupgrade\\HTTP\\' =>
         array (
             0 => __DIR__ . '/../..' . '/HTTP',
         ),
@@ -35,7 +35,7 @@ class ComposerStaticInit0fdacd54c0d93f3cc04dc55498ad4a6e
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
-        'helper_plugin_upgrade' => __DIR__ . '/../..' . '/helper.php',
+        'helper_plugin_channelupgrade' => __DIR__ . '/../..' . '/helper.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
