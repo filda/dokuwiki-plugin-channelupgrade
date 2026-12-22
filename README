@@ -14,7 +14,8 @@ Channels are set in the configuration manager, one per line as
 "name type owner/repository": type github offers the releases of a
 GitHub repository, github-pre also its pre-releases. A release must
 carry a dokuwiki-*.tgz archive. On the command line, choose one with
---channel <name> and an older release with --release <tag>.
+--channel <name> and an older release with --release <tag>; a local
+build with --archive <file>.tgz.
 
 After an upgrade the plugin writes data/dist-files.sha256, the list of
 the installed release's files (DokuWiki NG writes it on installation).

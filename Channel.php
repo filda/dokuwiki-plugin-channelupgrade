@@ -77,17 +77,20 @@ class Channel
     {
         $cache = rtrim($cachedir, '/') . '/channelupgrade-' . md5($this->repo) . '.json';
         if (is_file($cache) && filemtime($cache) > time() - self::CACHE_TIME) {
-            $json = file_get_contents($cache);
-        } else {
-            $json = $this->apiGet($http, "https://api.github.com/repos/{$this->repo}/releases?per_page=100");
-            if (!$json) {
-                return null;
+            $releases = json_decode((string)file_get_contents($cache), true);
+            if (is_array($releases)) {
+                return $this->filterReleases($releases);
             }
-            io_mkdir_p(dirname($cache));
-            file_put_contents($cache, $json);
         }
+        $json = $this->apiGet($http, "https://api.github.com/repos/{$this->repo}/releases?per_page=100");
         $releases = json_decode((string)$json, true);
-        return is_array($releases) ? $this->filterReleases($releases) : null;
+        if (!is_array($releases)) {
+            $http->error = $http->error ?: 'Unexpected answer of the GitHub API: ' . substr((string)$json, 0, 100);
+            return null;
+        }
+        io_mkdir_p(dirname($cache));
+        file_put_contents($cache, $json);
+        return $this->filterReleases($releases);
     }
 
     /**
