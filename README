@@ -23,6 +23,8 @@ On the next upgrade, files of that list which the new release no
 longer has are deleted, unless they were changed after the
 installation; data/, conf/ and this plugin are never touched. Without
 a list for the installed version, data/deleted.files alone decides.
+With a list, a plugin or template that is not in it is never deleted,
+even if it has the name of one that used to be bundled.
 
 Before an upgrade the plugin lists the enabled plugins that the
 installed release brought and the new one no longer has, as they will

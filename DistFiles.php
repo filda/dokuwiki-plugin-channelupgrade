@@ -118,4 +118,15 @@ class DistFiles
         }
         return ['delete' => $delete, 'modified' => $modified];
     }
+
+    /**
+     * The paths that do not belong to a plugin or template
+     *
+     * @param string[] $paths relative to the installation
+     * @return string[]
+     */
+    public static function outsideExtensions(array $paths)
+    {
+        return array_values(preg_grep('#^lib/(plugins|tpl)/[^/]+/#', $paths, PREG_GREP_INVERT));
+    }
 }
