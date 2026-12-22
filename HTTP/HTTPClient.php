@@ -454,9 +454,13 @@ class HTTPClient {
             } elseif ((int)$this->status === 204) {
                 // request has no content
             } else{
-                // read entire socket
-                while (!feof($socket)) {
-                    $r_body .= $this->readData($socket, 4096, 'response (unlimited)', true);
+                // read entire socket, blocking: on a non-blocking TLS socket feof() is sometimes true
+                // before the server closed the connection, which cut the body short
+                stream_set_blocking($socket, true);
+                stream_set_timeout($socket, max(1, (int)ceil($this->timeout - ($this->time() - $this->start))));
+                $r_body = (string)stream_get_contents($socket);
+                if (!empty(stream_get_meta_data($socket)['timed_out'])) {
+                    throw new HTTPClientException('Timeout while reading response (unlimited)', -100);
                 }
             }
 
