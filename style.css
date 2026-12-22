@@ -40,6 +40,18 @@
     margin-left: 0.5em;
 }
 
+#plugin__channelupgrade_form div.choice {
+    margin-bottom: 0.5em;
+}
+
+#plugin__channelupgrade_form div.choice button {
+    float: none;
+}
+
+#plugin__channelupgrade_form div.confirm {
+    font-weight: bold;
+}
+
 #plugin__channelupgrade_form button.careful {
     opacity: 0.5;
 }

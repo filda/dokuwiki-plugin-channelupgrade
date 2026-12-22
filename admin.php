@@ -34,7 +34,10 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
     /** @inheritDoc */
     public function handle()
     {
-        if (!empty($_REQUEST['step']) && !checkSecurityToken()) {
+        // the final step only shows a message and cleans up; its token was made by the old core,
+        // and DokuWiki NG computes tokens differently from upstream (sha256 instead of md5)
+        $done = isset($_REQUEST['step']['done']);
+        if (!empty($_REQUEST['step']) && !$done && !checkSecurityToken()) {
             unset($_REQUEST['step']);
         }
     }
@@ -89,8 +92,9 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
             $this->displayReleaseSelect();
         }
         if ($next == 'upgrade' && $this->helper->broken) {
-            echo '<label class="broken"><input type="checkbox" name="broken" value="1" required="required" /> ' .
-                $this->getLang('broken_confirm') . '</label> ';
+            echo '<div class="choice confirm"><label>' .
+                '<input type="checkbox" name="broken" value="1" required="required" /> ' .
+                $this->getLang('broken_confirm') . '</label></div>';
         }
         if ($next) {
             echo '<button type="submit"
@@ -120,12 +124,12 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
     private function displayChannelSelect()
     {
         $preselected = $this->getConf('channel');
-        echo '<label class="channel">' . $this->getLang('channel') . ' <select name="channel">';
+        echo '<div class="choice"><label>' . $this->getLang('channel') . ' <select name="channel">';
         foreach ($this->helper->getChannels() as $name => $channel) {
             echo '<option value="' . hsc($name) . '"' . ($name === $preselected ? ' selected="selected"' : '') . '>' .
                 hsc("$name ({$channel->repo})") . '</option>';
         }
-        echo '</select></label> ';
+        echo '</select></label></div>';
     }
 
     /**
@@ -134,7 +138,7 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
     private function displayReleaseSelect()
     {
         echo '<input type="hidden" name="channel" value="' . hsc($this->helper->getChannel()->name) . '" />';
-        echo '<label class="release">' . $this->getLang('release') . ' <select name="release">';
+        echo '<div class="choice"><label>' . $this->getLang('release') . ' <select name="release">';
         foreach ($this->helper->releases as $release) {
             $selected = $release['tag'] === $this->helper->release['tag'] ? ' selected="selected"' : '';
             echo '<option value="' . hsc($release['tag']) . '"' . $selected . '>' .
@@ -142,10 +146,11 @@ class admin_plugin_channelupgrade extends DokuWiki_Admin_Plugin
         }
         echo '</select></label> ';
         echo '<button type="submit" name="step[version]" value="1" class="button" formnovalidate="formnovalidate">' .
-            $this->getLang('btn_recheck') . '</button> ';
+            $this->getLang('btn_recheck') . '</button></div>';
         if ($this->helper->downgrade) {
-            echo '<label class="downgrade"><input type="checkbox" name="downgrade" value="1" required="required" /> ' .
-                $this->getLang('downgrade_confirm') . '</label> ';
+            echo '<div class="choice confirm"><label>' .
+                '<input type="checkbox" name="downgrade" value="1" required="required" /> ' .
+                $this->getLang('downgrade_confirm') . '</label></div>';
         }
     }
 
