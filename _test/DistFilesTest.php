@@ -83,4 +83,18 @@ class DistFilesTest extends DokuWikiTest
         $this->assertSame(['inc/old.php'], $plan['delete']);
         $this->assertSame(['inc/changed.php'], $plan['modified']);
     }
+
+    public function testOutsideExtensions(): void
+    {
+        $this->assertSame(
+            ['inc/old.php', 'lib/plugins/base.php', 'lib/images/old.png'],
+            DistFiles::outsideExtensions([
+                'inc/old.php',
+                'lib/plugins/authldap/auth.php',
+                'lib/plugins/base.php',
+                'lib/tpl/default/',
+                'lib/images/old.png',
+            ])
+        );
+    }
 }

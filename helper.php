@@ -371,10 +371,6 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             $this->deleteObsoleteFile($line);
         }
 
-        foreach ($this->deprecatedFiles() as $line) {
-            $this->deleteObsoleteFile($line);
-        }
-
         // delete install
         @unlink(DOKU_INC . 'install.php');
 
@@ -417,19 +413,22 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     // endregion
 
     /**
-     * Decide which installed files the new release no longer has, by the list of installed files
+     * Decide which installed files to delete, because the new release no longer has them
      *
-     * The list is only used when its version matches the installed VERSION, else data/deleted.files
-     * alone decides. Must run before the copy, which overwrites VERSION.
+     * The list of installed files is only used when its version matches the installed VERSION, else
+     * data/deleted.files alone decides. That one goes by the path, so with the list it does not
+     * apply to plugins and templates: one that is not in the list was installed separately. Must run
+     * before the copy, which overwrites VERSION.
      */
     protected function planDeletion()
     {
-        $plan = ['delete' => [], 'modified' => []];
+        $deprecated = $this->deprecatedFiles();
         $listfile = DOKU_INC . DistFiles::FILE;
         $current = DistFiles::parse(is_file($listfile) ? (string)file_get_contents($listfile) : '');
         $versiondata = getVersionData();
         if (!$current['files'] || $current['version'] !== trim((string)($versiondata['date'] ?? ''))) {
             $this->log('notice', $this->getLang('rm_nolist'));
+            $delete = $deprecated;
         } else {
             $version = trim((string)file_get_contents($this->tgzdir . 'VERSION'));
             $target = DistFiles::parse(DistFiles::create($this->tgzdir, $version));
@@ -441,8 +440,9 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             foreach ($plan['modified'] as $path) {
                 $this->log('warning', $this->getLang('rm_modified'), hsc($path));
             }
+            $delete = array_merge($plan['delete'], DistFiles::outsideExtensions($deprecated));
         }
-        $this->saveState(array_merge($this->loadState(), ['delete' => $plan['delete']]));
+        $this->saveState(array_merge($this->loadState(), ['delete' => $delete]));
     }
 
     /**
@@ -499,8 +499,7 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
     {
         $this->broken = false;
         $ids = Compatibility::installed(DOKU_INC, $this->tgzdir, $this->getPluginName());
-        $deletions = array_merge($this->loadState()['delete'] ?? [], $this->deprecatedFiles());
-        $removed = Compatibility::removed($ids, $deletions, DOKU_INC);
+        $removed = Compatibility::removed($ids, $this->loadState()['delete'] ?? [], DOKU_INC);
         $this->reportRemoved($removed);
         $ids = array_values(array_diff($ids, $removed));
         $results = [];

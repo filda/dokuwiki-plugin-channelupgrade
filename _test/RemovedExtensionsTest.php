@@ -46,16 +46,19 @@ class RemovedExtensionsTest extends DokuWikiTest
     }
 
     /**
-     * Run the extension check against a release whose data/deleted.files lists the given paths
+     * Plan the deletion and run the extension check against a release whose data/deleted.files lists the given paths
      *
      * @param string[] $deleted
      */
     protected function check(array $deleted): void
     {
         io_saveFile($this->helper->tgzdir . 'data/deleted.files', "# removed\n" . implode("\n", $deleted) . "\n");
-        $check = new \ReflectionMethod($this->helper, 'checkExtensions');
-        $check->setAccessible(true);
-        $check->invoke($this->helper);
+        io_saveFile($this->helper->tgzdir . 'VERSION', 'new');
+        foreach (['planDeletion', 'checkExtensions'] as $name) {
+            $method = new \ReflectionMethod($this->helper, $name);
+            $method->setAccessible(true);
+            $method->invoke($this->helper);
+        }
     }
 
     public function testLosingTheActiveAuthPluginNeedsConfirmation(): void
