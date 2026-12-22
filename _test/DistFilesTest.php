@@ -53,6 +53,19 @@ class DistFilesTest extends DokuWikiTest
         );
     }
 
+    public function testCreateMatchesTheCoreOfDokuWikiNg(): void
+    {
+        if (!class_exists(\dokuwiki\DistFiles::class)) {
+            $this->markTestSkipped('only DokuWiki NG has the list in its core');
+        }
+        io_saveFile($this->root . '.git/HEAD', 'ref');
+
+        $this->assertSame(
+            \dokuwiki\DistFiles::create($this->root, "dev2026-12-21 535bba1\n"),
+            DistFiles::create($this->root, "dev2026-12-21 535bba1\n")
+        );
+    }
+
     public function testObsoleteKeepsChangedFilesAndNeverTouchesDataOrConf(): void
     {
         $current = DistFiles::parse(DistFiles::create($this->root, 'old'))['files'];
