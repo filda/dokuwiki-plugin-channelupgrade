@@ -474,26 +474,25 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             }
         }
 
+        // broken ones one by one, the others summed up by status
+        $lists = ['incompatible' => [], 'untested' => [], 'unknown' => []];
         foreach ($results as $id => $result) {
             $note = $result['note'] === '' ? '' : ' (' . hsc($result['note']) . ')';
-            switch ($result['status']) {
-                case 'broken':
-                    $this->log('warning', $this->getLang('ext_broken'), hsc($id), $note);
-                    $this->broken = true;
-                    break;
-                case 'incompatible':
-                    $this->log('warning', $this->getLang('ext_incompatible'), hsc($id), $note);
-                    break;
-                case 'untested':
-                    $this->log('notice', $this->getLang('ext_untested'), hsc($id));
-                    break;
-                case 'unknown':
-                    $this->log('notice', $this->getLang('ext_unknown'), hsc($id));
-                    break;
+            if ($result['status'] === 'broken') {
+                $this->log('error', $this->getLang('ext_broken'), hsc($id), $note);
+                $this->broken = true;
+            } elseif (isset($lists[$result['status']])) {
+                $lists[$result['status']][] = '<b>' . hsc($id) . '</b>' . $note;
+            }
+        }
+        $levels = ['incompatible' => 'warning', 'untested' => 'notice', 'unknown' => 'notice'];
+        foreach ($lists as $status => $list) {
+            if ($list) {
+                $this->log($levels[$status], $this->getLang('ext_' . $status), implode(', ', $list));
             }
         }
         if ($this->broken) {
-            $this->log('warning', '<b>' . $this->getLang('ext_confirm') . '</b>');
+            $this->log('error', '<b>' . $this->getLang('ext_confirm') . '</b>');
         }
         $this->saveState(array_merge($this->loadState(), ['broken' => $this->broken]));
     }
