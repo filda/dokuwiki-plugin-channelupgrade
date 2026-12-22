@@ -474,25 +474,22 @@ class helper_plugin_channelupgrade extends DokuWiki_Plugin
             }
         }
 
-        // broken ones one by one, the others summed up by status
-        $lists = ['incompatible' => [], 'untested' => [], 'unknown' => []];
-        foreach ($results as $id => $result) {
-            $note = $result['note'] === '' ? '' : ' (' . hsc($result['note']) . ')';
-            if ($result['status'] === 'broken') {
-                $this->log('error', $this->getLang('ext_broken'), hsc($id), $note);
-                $this->broken = true;
-            } elseif (isset($lists[$result['status']])) {
-                $lists[$result['status']][] = '<b>' . hsc($id) . '</b>' . $note;
-            }
-        }
-        $levels = ['incompatible' => 'warning', 'untested' => 'notice', 'unknown' => 'notice'];
-        foreach ($lists as $status => $list) {
-            if ($list) {
-                $this->log($levels[$status], $this->getLang('ext_' . $status), implode(', ', $list));
+        // the most severe first, each status by the extension's name
+        $levels = ['broken' => 'error', 'incompatible' => 'warning', 'untested' => 'notice', 'unknown' => 'notice'];
+        foreach ($levels as $status => $level) {
+            foreach ($results as $id => $result) {
+                if ($result['status'] !== $status) {
+                    continue;
+                }
+                $note = $result['note'] === '' ? '' : ' (' . hsc($result['note']) . ')';
+                $this->log($level, $this->getLang('ext_' . $status), hsc($id), $note);
+                if ($status === 'broken') {
+                    $this->broken = true;
+                }
             }
         }
         if ($this->broken) {
-            $this->log('error', '<b>' . $this->getLang('ext_confirm') . '</b>');
+            $this->log('info', $this->getLang('ext_confirm'));
         }
         $this->saveState(array_merge($this->loadState(), ['broken' => $this->broken]));
     }

@@ -12,6 +12,10 @@
     content: "⚠ ";
     color: #f90;
 }
+#plugin__channelupgrade .log-success::before {
+    content: "✔ ";
+    color: #090;
+}
 #plugin__channelupgrade .log-notice::before {
     content: "☛ ";
     color: #ccc;
