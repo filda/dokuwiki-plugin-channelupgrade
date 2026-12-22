@@ -6,7 +6,7 @@
  * @author Petr Kajzar <petr.kajzar@lf1.cuni.cz>
  * @author Jaroslav Lichtblau <jlichtblau@seznam.cz>
  */
-$lang['menu']                  = 'Wiki Upgrade';
+$lang['menu']                  = 'Channel Upgrade';
 $lang['vs_php']                = 'Nová vydání DokuWiki potřebují PHP v minimální verzi %s, ale momentálně běží %s. Měli byste aktualizovat verzi PHP, než budete pokračovat!';
 $lang['vs_tgzno']              = 'Nelze zjistit nejnovější verzi DokuWiki.';
 $lang['vs_tgz']                = 'DokuWiki <b>%s</b> je dostupná ke stažení.';

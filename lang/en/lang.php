@@ -6,7 +6,7 @@
  */
 
 // menu entry for admin plugins
-$lang['menu'] = 'Wiki Upgrade';
+$lang['menu'] = 'Channel Upgrade';
 
 // custom language strings for the plugin
 $lang['vs_php']     = 'New DokuWiki releases need at least PHP %s, but you\'re running %s. You should upgrade your PHP version before upgrading!';

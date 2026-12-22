@@ -1,6 +1,6 @@
 {
-    "name": "splitbrain/dokuwiki-plugin-upgrade",
-    "description": "The DokuWiki upgrade plugin",
+    "name": "filda/dokuwiki-plugin-channelupgrade",
+    "description": "Upgrade DokuWiki from configurable release channels",
     "type": "project",
     "license": "GPLv2",
     "config": {
@@ -11,7 +11,7 @@
     },
     "autoload": {
         "psr-4": {
-            "dokuwiki\\plugin\\upgrade\\HTTP\\": "HTTP/"
+            "dokuwiki\\plugin\\channelupgrade\\HTTP\\": "HTTP/"
         },
         "classmap": [
             "helper.php"
