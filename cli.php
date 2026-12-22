@@ -81,7 +81,7 @@ class cli_plugin_channelupgrade extends DokuWiki_CLI_Plugin
         $this->helper->checkPermissions() || $this->fatal('Upgrade aborted');
         if (!$dryrun) {
             if ($this->helper->broken && !$options->getOpt('ignoreversions')) {
-                $this->fatal('Some extensions are broken with the new release, confirm with --ignoreversions');
+                $this->fatal('Extensions are broken or missing after the upgrade, confirm with --ignoreversions');
             }
             $this->helper->copyFiles() || $this->fatal('Upgrade aborted');
             $this->helper->deleteObsoleteFiles() || $this->fatal('Upgrade aborted');

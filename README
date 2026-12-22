@@ -24,11 +24,16 @@ longer has are deleted, unless they were changed after the
 installation; data/, conf/ and this plugin are never touched. Without
 a list for the installed version, data/deleted.files alone decides.
 
-Before an upgrade the plugin checks the installed third-party
-extensions: against data/extensions.json of a DokuWiki NG release (the
-extensions its tests ran with), else against the compatibility the
-plugin repository of dokuwiki.org records. An extension known to be
-broken needs a confirmation (--ignoreversions on the command line).
+Before an upgrade the plugin lists the enabled plugins that the
+installed release brought and the new one no longer has, as they will
+be deleted. Losing the authentication plugin or the template the wiki
+uses needs a confirmation (--ignoreversions on the command line).
+
+The other installed extensions are checked for compatibility: against
+data/extensions.json of a DokuWiki NG release (the extensions its
+tests ran with), else against the compatibility the plugin repository
+of dokuwiki.org records. An extension known to be broken needs the
+same confirmation.
 
 Source and issues: https://github.com/filda/dokuwiki-plugin-channelupgrade
 

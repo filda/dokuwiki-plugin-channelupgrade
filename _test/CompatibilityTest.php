@@ -30,6 +30,35 @@ class CompatibilityTest extends DokuWikiTest
         io_rmdir($base, true);
     }
 
+    public function testRemovedOnlyWhenTheInfoFileIsDeleted(): void
+    {
+        global $conf;
+        $root = $conf['tmpdir'] . '/removed/';
+        io_rmdir($root, true);
+        foreach (['bundled', 'directory', 'thirdparty', 'untouched'] as $name) {
+            io_saveFile($root . "lib/plugins/$name/plugin.info.txt", "base $name");
+        }
+        io_saveFile($root . 'lib/tpl/bundled/template.info.txt', 'base bundled');
+        io_mkdir_p($root . 'lib/plugins/leftover/lang');
+        $deletions = [
+            'lib/plugins/leftover/plugin.info.txt',
+            'lib/plugins/bundled/plugin.info.txt',
+            'lib/plugins/bundled/auth.php',
+            'lib/plugins/directory/',
+            'lib/plugins/thirdparty/lang/ca-va/',
+            'lib/tpl/bundled/template.info.txt',
+        ];
+
+        $removed = Compatibility::removed(
+            ['bundled', 'directory', 'leftover', 'thirdparty', 'untouched', 'template:bundled'],
+            $deletions,
+            $root
+        );
+
+        $this->assertSame(['bundled', 'directory', 'template:bundled'], $removed);
+        io_rmdir($root, true);
+    }
+
     public function testFromList(): void
     {
         $list = [
